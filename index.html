@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deeksha's HR Document & Annexure Automation Suite</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">HR</div>
+        <div>
+          <h1>Deeksha's HR Document &amp; Annexure Assistant</h1>
+          <p class="subtitle">Automatic NEW/LEFT Finder • Employment Cards • Service Certificates • PF Form 11 • Appointment Letters (Excel, Word &amp; 1-Page-Per-Employee PDF)</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="btnLoadSample851" title="Load real November 2026 data for Unit 851 (TBO Tek Gurgaon)">
+          Load TBO Gurgaon Sample (Unit 851)
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnLoadSample895" title="Load real November 2026 data for Unit 895 (Conduent IGT Noida)">
+          Load Conduent Noida Sample (Unit 895)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Stepper Bar -->
+  <nav class="stepper-bar" aria-label="Workflow Steps">
+    <div class="stepper-inner">
+      <button type="button" class="step-pill active" data-step="1" id="stepNav1">
+        <span class="step-num">1</span>
+        <span class="step-text">
+          <strong>Upload Excel &amp; Pick Site</strong>
+          <small>Auto-find NEW &amp; LEFT employees</small>
+        </span>
+      </button>
+      <div class="step-connector"></div>
+      <button type="button" class="step-pill" data-step="2" id="stepNav2">
+        <span class="step-num">2</span>
+        <span class="step-text">
+          <strong>Review &amp; Edit Table</strong>
+          <small>Verify Sr. No., Joining &amp; Left Dates</small>
+        </span>
+      </button>
+      <div class="step-connector"></div>
+      <button type="button" class="step-pill" data-step="3" id="stepNav3">
+        <span class="step-num">3</span>
+        <span class="step-text">
+          <strong>Pick Documents &amp; Download</strong>
+          <small>Word (.docx), Excel (.xlsx) &amp; PDFs</small>
+        </span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast / Status Banner -->
+  <div id="statusToast" class="status-toast hidden" role="status"></div>
+
+  <main class="main-container">
+    <!-- ==================== STEP 1: UPLOAD & PICK SITE ==================== -->
+    <section class="step-section" id="stepSection1">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Step 1: Upload Monthly Annexure &amp; Select Site</h2>
+            <p>Choose whether you want the app to automatically compare Current &amp; Previous Month Annexures (no XLOOKUP needed!) or use an Annexure that already has <code>NEW</code> / <code>LEFT</code> sheets.</p>
+          </div>
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="mode-tabs" role="tablist">
+          <button type="button" class="mode-tab active" id="modeCompareBtn" data-mode="compare">
+            <span class="mode-badge">Recommended</span>
+            <strong>Compare Current + Previous Month Annexure</strong>
+            <span>Automatically finds NEW joiners &amp; LEFT employees without XLOOKUP</span>
+          </button>
+          <button type="button" class="mode-tab" id="modeSingleBtn" data-mode="single">
+            <strong>Single Annexure File (Existing NEW / LEFT Tabs)</strong>
+            <span>Use an Annexure that already has NEW and LEFT sheets inside it</span>
+          </button>
+        </div>
+
+        <!-- Upload Grid -->
+        <div class="upload-grid">
+          <!-- Current Month Annexure -->
+          <div class="upload-box" id="dropZoneCurrent">
+            <input type="file" id="fileCurrentAnnexure" accept=".xlsx,.xls" class="file-input" />
+            <div class="upload-icon">📊</div>
+            <h3>1. Current Month Annexure <span class="req-star">*</span></h3>
+            <p class="upload-hint">Drop <strong>Current Month Annexure</strong> (<code>.xlsx</code> or <code>.xls</code>) here, or click to browse</p>
+            <div class="file-status" id="statusCurrentAnnexure">No file selected yet</div>
+          </div>
+
+          <!-- Previous Month Annexure (Shown in Compare Mode) -->
+          <div class="upload-box" id="dropZonePrevious">
+            <input type="file" id="filePreviousAnnexure" accept=".xlsx,.xls" class="file-input" />
+            <div class="upload-icon">📅</div>
+            <h3>2. Previous Month Annexure <span class="opt-tag" id="prevReqTag">(For Auto-Compare)</span></h3>
+            <p class="upload-hint">Drop <strong>Last Month's Annexure</strong> (e.g. October Annexure) to auto-detect who joined and who left</p>
+            <div class="file-status" id="statusPreviousAnnexure">Optional if Current Annexure already has NEW &amp; LEFT tabs</div>
+          </div>
+
+          <!-- Optional Previous Site File -->
+          <div class="upload-box upload-box-optional" id="dropZoneSiteFile">
+            <input type="file" id="filePreviousSite" accept=".xlsx,.xls" class="file-input" />
+            <div class="upload-icon">🗂️</div>
+            <h3>3. Previous Site Card / Certificate <span class="opt-tag">(Optional Helper)</span></h3>
+            <p class="upload-hint">Drop last month's <strong>Employment Card / Service Certificate</strong> file to auto-fill next Sr. No., Site Address &amp; old Left Employee Sr. Nos.</p>
+            <div class="file-status" id="statusPreviousSite">Optional — built-in presets are already included</div>
+          </div>
+        </div>
+
+        <!-- Site & Unit Selection -->
+        <div class="site-selection-panel" id="siteSelectionPanel">
+          <div class="form-row">
+            <div class="form-group flex-2">
+              <label for="unitSelect"><strong>Select Unit / Site from Annexure:</strong></label>
+              <input type="text" id="unitSearchInput" class="form-control mb-6" placeholder="🔍 Type Unit Code (e.g. 851, 895) or Site Name to filter..." />
+              <select id="unitSelect" class="form-control form-control-lg">
+                <option value="851">851 — TBO BUILDINH NO.5,TOWER C,22TH FLOOR (Gurgaon)</option>
+                <option value="895">895 — CONDUENT BUSINESS SERVICES INDIA LLP KB ( SEZ ) (IGT Noida)</option>
+              </select>
+            </div>
+
+            <div class="form-group flex-1">
+              <label for="sitePresetSelect"><strong>Site Document Template / Address Preset:</strong></label>
+              <select id="sitePresetSelect" class="form-control form-control-lg">
+                <option value="851">Unit 851 — TBO Tek Limited (Gurgaon - Form 10 &amp; 11, /30)</option>
+                <option value="895">Unit 895 — Conduent / IGT (Noida - Form XIV &amp; XV, /30.5)</option>
+                <option value="custom">Custom / Auto-Adapted Site Address</option>
+              </select>
+              <small class="field-help">Sets Contractor, Establishment, Principal Employer, Form Nos &amp; Wage Divisor (editable in Step 2).</small>
+            </div>
+
+            <div class="form-group flex-1">
+              <label for="initialSrNoInput"><strong>Starting Register Sr. No. (for NEW Joiners):</strong></label>
+              <input type="number" id="initialSrNoInput" class="form-control form-control-lg" value="194" min="1" />
+              <small class="field-help">First NEW employee gets this Sr. No., next gets +1, +2, etc.</small>
+            </div>
+          </div>
+
+          <div class="step-footer">
+            <div id="step1DetectionSummary" class="detection-summary">
+              Ready: Upload an Annexure file above or click one of the <strong>Load Sample</strong> buttons in the top-right corner.
+            </div>
+            <button type="button" class="btn btn-primary btn-lg" id="btnGoToStep2">
+              Next: Review NEW &amp; LEFT Employees →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: REVIEW & EDIT TABLE ==================== -->
+    <section class="step-section hidden" id="stepSection2">
+      <!-- Collapsible Site Header / Template Settings Card -->
+      <details class="card site-settings-Accordion" id="siteSettingsDetails">
+        <summary class="accordion-summary">
+          <div>
+            <strong>🏢 Site Headers, Form Numbers &amp; Wage Formula Settings</strong>
+            <span class="summary-pill" id="activeSitePill">TBO Tek Limited (Gurgaon)</span>
+          </div>
+          <span class="accordion-cta">Click to view or edit Site Addresses / Save New Site Preset ▾</span>
+        </summary>
+        <div class="accordion-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Employment Card Form No.</label>
+              <input type="text" id="cfgEcFormNo" class="form-control" value="FORM - 10" />
+            </div>
+            <div class="form-group">
+              <label>Service Certificate Form No.</label>
+              <input type="text" id="cfgScFormNo" class="form-control" value="FORM - 11" />
+            </div>
+            <div class="form-group">
+              <label>Service Cert Wage Divisor</label>
+              <select id="cfgWageDivisor" class="form-control">
+                <option value="30">30 Days (Gurgaon / Standard)</option>
+                <option value="30.5">30.5 Days (Noida / Conduent)</option>
+                <option value="31">31 Days</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Appointment Letter Site Name</label>
+              <input type="text" id="cfgApptSiteName" class="form-control" value="RMZ INFINITY GURUGRAM" />
+            </div>
+            <div class="form-group">
+              <label>Appointment Letter City</label>
+              <input type="text" id="cfgApptCity" class="form-control" value="GURUGRAM" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Name &amp; Address of Contractor</label>
+              <input type="text" id="cfgContractor" class="form-control" />
+            </div>
+            <div class="form-group flex-1">
+              <label>Nature &amp; Location of Work</label>
+              <input type="text" id="cfgWorkLocation" class="form-control" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Name &amp; Address of Establishment (in/under which contract is carried on)</label>
+              <input type="text" id="cfgEstablishment" class="form-control" />
+            </div>
+            <div class="form-group flex-1">
+              <label>Name &amp; Address of Principal Employer</label>
+              <input type="text" id="cfgPrincipalEmployer" class="form-control" />
+            </div>
+          </div>
+          <div class="preset-save-bar">
+            <input type="text" id="newPresetNameInput" class="form-control" placeholder="Enter name to save this site preset for future months (e.g. 'Genpact Noida')..." style="max-width:380px;" />
+            <button type="button" class="btn btn-outline btn-sm" id="btnSaveSitePreset">💾 Save Site Preset in Browser</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- Main Employee Review Card -->
+      <div class="card">
+        <div class="review-header-bar">
+          <div class="table-tabs">
+            <button type="button" class="table-tab active" id="tabBtnNew" data-tab="new">
+              🟢 NEW Joiners (<span id="countNewBadge">0</span>)
+              <small>For Employment Card, PF Form 11 &amp; Appointment Letter</small>
+            </button>
+            <button type="button" class="table-tab" id="tabBtnLeft" data-tab="left">
+              🟠 LEFT Employees (<span id="countLeftBadge">0</span>)
+              <small>For Service Certificate</small>
+            </button>
+          </div>
+
+          <div class="table-controls">
+            <div class="sr-renumber-box" id="srRenumberControl">
+              <label for="step2StartSrNo">Start Sr. No.:</label>
+              <input type="number" id="step2StartSrNo" class="form-control form-control-sm" value="194" style="width:85px;" />
+              <button type="button" class="btn btn-outline btn-sm" id="btnRenumberNew">Auto-Number Sr. No.</button>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="btnAddRow">+ Add Employee Row</button>
+          </div>
+        </div>
+
+        <!-- Helper Legend Banner -->
+        <div class="helper-banner" id="transferNoticeBanner">
+          <span>💡 <strong>Tip:</strong> Every cell below is directly editable! Employees highlighted in <span class="badge-amber">Amber (Transfer / Older DOJ)</span> had an older company joining date in the Annexure — click their Joining Date to review or adjust.</span>
+        </div>
+
+        <!-- NEW Employees Table Panel -->
+        <div id="panelNewTable" class="table-panel">
+          <div class="table-responsive">
+            <table class="data-table" id="newEmployeesTable">
+              <thead>
+                <tr>
+                  <th style="width:42px;">#</th>
+                  <th style="width:78px;">Sr. No.</th>
+                  <th style="width:92px;">Emp Code</th>
+                  <th style="min-width:165px;">Employee Name</th>
+                  <th style="min-width:115px;">Designation</th>
+                  <th style="min-width:140px;">Site Joining Date (DOJ)</th>
+                  <th style="min-width:110px;">Date of Birth</th>
+                  <th style="min-width:150px;">Father's Name</th>
+                  <th style="min-width:140px;">Spouse Name</th>
+                  <th style="width:95px;">Gender</th>
+                  <th style="width:105px;">Marital Status</th>
+                  <th style="width:95px;">Min. Wages (Card)</th>
+                  <th style="width:95px;">Gross Salary (Letter)</th>
+                  <th style="width:90px;">PF No.</th>
+                  <th style="min-width:125px;">UAN (12-Digit)</th>
+                  <th style="min-width:135px;">Bank Account No.</th>
+                  <th style="min-width:110px;">IFSC Code</th>
+                  <th style="min-width:125px;">Aadhaar No.</th>
+                  <th style="width:50px;">Del</th>
+                </tr>
+              </thead>
+              <tbody id="newEmployeesTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- LEFT Employees Table Panel -->
+        <div id="panelLeftTable" class="table-panel hidden">
+          <div class="table-responsive">
+            <table class="data-table" id="leftEmployeesTable">
+              <thead>
+                <tr>
+                  <th style="width:42px;">#</th>
+                  <th style="width:85px;">Old Sr. No.</th>
+                  <th style="width:95px;">Emp Code</th>
+                  <th style="min-width:175px;">Workman Name</th>
+                  <th style="min-width:120px;">Designation</th>
+                  <th style="min-width:115px;">Date of Birth</th>
+                  <th style="min-width:160px;">Father's / Husband's Name</th>
+                  <th style="min-width:120px;">From Date (DOJ)</th>
+                  <th style="min-width:120px;">Left Date (To Date)</th>
+                  <th style="width:90px;">Actual Days Worked</th>
+                  <th style="width:105px;">Gross Rate of Wages</th>
+                  <th style="width:105px;">Wages Earned (Auto)</th>
+                  <th style="width:100px;">13% Deduction (Auto)</th>
+                  <th style="width:105px;">Net Wages Paid (Auto)</th>
+                  <th style="width:50px;">Del</th>
+                </tr>
+              </thead>
+              <tbody id="leftEmployeesTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="step-footer">
+          <button type="button" class="btn btn-outline btn-lg" id="btnBackToStep1">
+            ← Back to Step 1
+          </button>
+          <button type="button" class="btn btn-primary btn-lg" id="btnGoToStep3">
+            Next: Choose Documents &amp; Download →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: PICK DOCUMENTS & DOWNLOAD ==================== -->
+    <section class="step-section hidden" id="stepSection3">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Step 3: Pick Which Document(s) You Want to Generate &amp; Download</h2>
+            <p>Check the documents you need below, or click any individual <strong>Download Excel / Word</strong> or <strong>Download PDF (1 Page per Employee)</strong> button directly!</p>
+          </div>
+          <div class="select-all-controls">
+            <button type="button" class="btn btn-outline btn-sm" id="btnCheckAllDocs">Select All</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnUncheckAllDocs">Unselect All</button>
+          </div>
+        </div>
+
+        <!-- Document Picker Grid -->
+        <div class="doc-picker-grid">
+          <!-- 1. Employment Card -->
+          <div class="doc-card selected" data-doc-card="ec">
+            <div class="doc-card-top">
+              <label class="doc-checkbox-label">
+                <input type="checkbox" class="doc-check" id="chkEmploymentCard" checked />
+                <span class="doc-title">1. Employment Cards (Form 10 / XIV)</span>
+              </label>
+              <span class="doc-count-badge" id="docBadgeEc">5 NEW Employees</span>
+            </div>
+            <p class="doc-desc">Generates Employment Cards for all <strong>NEW joiners</strong> with Contractor Stamp &amp; Signature, Register Sr. No., Min. Wages &amp; Joining Date.</p>
+            <div class="format-checks">
+              <label><input type="checkbox" id="chkEcXlsx" checked /> Include in Excel (<code>.xlsx</code>)</label>
+              <label><input type="checkbox" id="chkEcPdf" checked /> Include 1-Page-Per-Employee <code>.PDF</code></label>
+            </div>
+            <div class="doc-card-actions">
+              <button type="button" class="btn btn-excel btn-sm" id="btnDlEcScXlsx">
+                📊 Download Excel (.xlsx)
+              </button>
+              <button type="button" class="btn btn-pdf btn-sm" id="btnDlEcPdf">
+                📄 Download PDF (1 Page / Employee)
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Service Certificate -->
+          <div class="doc-card selected" data-doc-card="sc">
+            <div class="doc-card-top">
+              <label class="doc-checkbox-label">
+                <input type="checkbox" class="doc-check" id="chkServiceCert" checked />
+                <span class="doc-title">2. Service Certificates (Form 11 / XV)</span>
+              </label>
+              <span class="doc-count-badge" id="docBadgeSc">2 LEFT Employees</span>
+            </div>
+            <p class="doc-desc">Generates Service Certificates for all <strong>LEFT employees</strong> with live Wage Earned, 13% Deduction &amp; Net Paid formulas + Contractor Stamp.</p>
+            <div class="format-checks">
+              <label><input type="checkbox" id="chkScXlsx" checked /> Include in Excel (<code>.xlsx</code>)</label>
+              <label><input type="checkbox" id="chkScPdf" checked /> Include 1-Page-Per-Employee <code>.PDF</code></label>
+            </div>
+            <div class="doc-card-actions">
+              <button type="button" class="btn btn-excel btn-sm" id="btnDlScXlsx2">
+                📊 Download Excel (.xlsx)
+              </button>
+              <button type="button" class="btn btn-pdf btn-sm" id="btnDlScPdf">
+                📄 Download PDF (1 Page / Employee)
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. PF Form 11 Declaration -->
+          <div class="doc-card selected" data-doc-card="pf">
+            <div class="doc-card-top">
+              <label class="doc-checkbox-label">
+                <input type="checkbox" class="doc-check" id="chkPfForm11" checked />
+                <span class="doc-title">3. PF Form 11 Declaration</span>
+              </label>
+              <span class="doc-count-badge" id="docBadgePf">5 NEW Employees</span>
+            </div>
+            <p class="doc-desc">Generates EPFO Form No. 11 for all <strong>NEW joiners</strong> with UAN, Bank Account &amp; IFSC, Aadhaar, PF No., EPFO Logo &amp; Bala's Signature/Seal.</p>
+            <div class="format-checks">
+              <label><input type="checkbox" id="chkPfDocx" checked /> Include Word (<code>.docx</code>)</label>
+              <label><input type="checkbox" id="chkPfPdf" checked /> Include 1-Page-Per-Employee <code>.PDF</code></label>
+            </div>
+            <div class="doc-card-actions">
+              <button type="button" class="btn btn-word btn-sm" id="btnDlPfDocx">
+                📝 Download Word (.docx)
+              </button>
+              <button type="button" class="btn btn-pdf btn-sm" id="btnDlPfPdf">
+                📄 Download PDF (1 Page / Employee)
+              </button>
+            </div>
+          </div>
+
+          <!-- 4. Appointment Letter -->
+          <div class="doc-card selected" data-doc-card="appt">
+            <div class="doc-card-top">
+              <label class="doc-checkbox-label">
+                <input type="checkbox" class="doc-check" id="chkAppointmentLetter" checked />
+                <span class="doc-title">4. Appointment Letters</span>
+              </label>
+              <span class="doc-count-badge" id="docBadgeAppt">5 NEW Employees</span>
+            </div>
+            <p class="doc-desc">Generates personalized Appointment Letters for all <strong>NEW joiners</strong> with Designation, Gross Salary, Site Name, Joining Date &amp; Company Stamp.</p>
+            <div class="format-checks">
+              <label><input type="checkbox" id="chkApptDocx" checked /> Include Word (<code>.docx</code>)</label>
+              <label><input type="checkbox" id="chkApptPdf" checked /> Include 1-Page-Per-Employee <code>.PDF</code></label>
+            </div>
+            <div class="doc-card-actions">
+              <button type="button" class="btn btn-word btn-sm" id="btnDlApptDocx">
+                📝 Download Word (.docx)
+              </button>
+              <button type="button" class="btn btn-pdf btn-sm" id="btnDlApptPdf">
+                📄 Download PDF (1 Page / Employee)
+              </button>
+            </div>
+          </div>
+
+          <!-- 5. Updated Monthly Annexure -->
+          <div class="doc-card selected" data-doc-card="annex">
+            <div class="doc-card-top">
+              <label class="doc-checkbox-label">
+                <input type="checkbox" class="doc-check" id="chkUpdatedAnnexure" checked />
+                <span class="doc-title">5. Updated Annexure with NEW &amp; LEFT Tabs</span>
+              </label>
+              <span class="doc-count-badge">Excel Workbook</span>
+            </div>
+            <p class="doc-desc">Saves the Annexure Excel file with cleanly populated <code>NEW</code> and <code>LEFT</code> sheets (including Register Sr. No., DOJ, Left Date &amp; Actual Days).</p>
+            <div class="format-checks">
+              <label><input type="checkbox" id="chkAnnexXlsx" checked /> Include Excel (<code>.xlsx</code>)</label>
+            </div>
+            <div class="doc-card-actions">
+              <button type="button" class="btn btn-excel btn-sm" id="btnDlAnnexureXlsx">
+                📊 Download Annexure (.xlsx)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bulk Action Footer -->
+        <div class="bulk-download-bar">
+          <button type="button" class="btn btn-outline btn-lg" id="btnBackToStep2">
+            ← Back to Review Table
+          </button>
+          <div class="bulk-cta-group">
+            <button type="button" class="btn btn-primary btn-xl" id="btnDownloadSelectedZip">
+              📦 Download All Checked Documents (.ZIP Bundle)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Scripts -->
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="vendor/jszip.min.js"></script>
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="assets/templates_bundle.js"></script>
+  <script src="js/annexure_engine.js"></script>
+  <script src="js/docx_generator.js"></script>
+  <script src="js/xlsx_generator.js"></script>
+  <script src="js/pdf_generator.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
